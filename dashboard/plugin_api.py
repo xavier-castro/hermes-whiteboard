@@ -107,6 +107,11 @@ def kanban_cards(body: dict = Body(...)) -> dict:
     return _kanban().create_cards(body.get("board"), body.get("cards"), start=body.get("start") is True)
 
 
+@router.get("/kanban/activity/{slug}")
+def kanban_activity(slug: str) -> dict:
+    return _kanban().activity(slug)
+
+
 @router.get("/kanban/board/{slug}")
 def kanban_board(slug: str) -> dict:
     return _kanban().read_board(slug)

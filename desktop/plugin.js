@@ -20,7 +20,7 @@
  *    colors through var(--ui-*) or hsl(), never a hex literal.
  */
 
-import { atom, host, icons, PALETTE_AREA, ROUTES_AREA, SIDEBAR_NAV_AREA, Streamdown, Tip, usePluginI18n, useValue } from '@hermes/plugin-sdk'
+import { atom, host, icons, PALETTE_AREA, ROUTES_AREA, SIDEBAR_NAV_AREA, Streamdown, Tip, usePluginI18n, useQuery, useValue } from '@hermes/plugin-sdk'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
@@ -287,6 +287,33 @@ const MESSAGES = {
     'result.unpackTip': 'Hermes turns this into notes and next steps for you to accept',
     'result.unpacking': 'Unpacking',
     'stale.notesGone': 'Most of these notes are gone.',
+    'agents.title': 'Kanban agents',
+    'agents.noCards': 'No cards assigned here. Choose All agents to see the board.',
+    'agents.cadence': 'Updates every 5 seconds',
+    'agents.board': 'Kanban board',
+    'agents.empty': 'No cards on this board yet.',
+    'agents.none': 'No active Kanban boards.',
+    'agents.choose': 'Choose a board',
+    'agents.refresh': 'Refresh',
+    'agents.unassigned': 'Unassigned',
+    'agents.expired': 'Claim expired',
+    'agents.noBeat': 'Waiting for heartbeat',
+    'agents.beat': 'Last heartbeat',
+    'agents.elapsed': 'Elapsed',
+    'agents.jump': 'Show note',
+    'agents.send': 'Send snapshot to',
+    'agents.failed': 'Snapshot not accepted. Check that the plugin is enabled.',
+    'agents.partial': 'Showing the first 5,000 cards. Totals are partial; export is off.',
+    'agents.stale': 'Updates paused. Last snapshot shown.',
+    'agents.updated': 'Updated',
+    'agents.all': 'All agents',
+    'agents.info': 'New table with task titles, agents, status and timing. No checkpoint text.',
+    'agents.status': 'Status',
+    'agents.card': 'Card',
+    'agents.step': 'Step',
+    'agents.agent': 'Agent',
+    'agents.seconds': 'seconds',
+    'agents.scheduled': 'Scheduled',
     'status.blocked': 'Blocked',
     'status.delivered': 'Delivered',
     'status.done': 'Done',
@@ -512,6 +539,33 @@ const MESSAGES = {
     'result.unpackTip': 'Hermes en tire des notes et des prochaines étapes, à accepter une par une',
     'result.unpacking': 'Décomposition',
     'stale.notesGone': 'La plupart de ces notes ont disparu.',
+    'agents.title': 'Agents Kanban',
+    'agents.noCards': 'Aucune carte attribuée ici. Choisissez Tous les agents pour voir le tableau.',
+    'agents.cadence': 'Actualisation toutes les 5 secondes',
+    'agents.board': 'Tableau Kanban',
+    'agents.empty': 'Aucune carte sur ce tableau.',
+    'agents.none': 'Aucun tableau Kanban actif.',
+    'agents.choose': 'Choisir un tableau',
+    'agents.refresh': 'Actualiser',
+    'agents.unassigned': 'Non attribué',
+    'agents.expired': 'Réservation expirée',
+    'agents.noBeat': 'En attente de signal',
+    'agents.beat': 'Dernier signal',
+    'agents.elapsed': 'Durée',
+    'agents.jump': 'Voir la note',
+    'agents.send': 'Envoyer un instantané vers',
+    'agents.failed': 'Instantané refusé. Vérifiez que le module est activé.',
+    'agents.partial': '5 000 premières cartes uniquement. Totaux partiels, envoi désactivé.',
+    'agents.stale': 'Actualisation suspendue. Dernier instantané affiché.',
+    'agents.updated': 'Actualisé',
+    'agents.all': 'Tous les agents',
+    'agents.info': 'Nouveau tableau : titres, agents, états et durées. Sans texte des points de suivi.',
+    'agents.status': 'État',
+    'agents.card': 'Carte',
+    'agents.step': 'Étape',
+    'agents.agent': 'Agent',
+    'agents.seconds': 'secondes',
+    'agents.scheduled': 'Planifié',
     'status.blocked': 'Bloqué',
     'status.delivered': 'Livré',
     'status.done': 'Terminé',
@@ -962,6 +1016,33 @@ const MESSAGES = {
     'result.unpackTip': 'Hermes 会把它拆成便签和下一步，等你确认',
     'result.unpacking': '正在拆解',
     'stale.notesGone': '这些便签大多已经不在了。',
+    'agents.title': '看板助手',
+    'agents.noCards': '没有分配给此助手的卡片。选择全部助手查看看板。',
+    'agents.cadence': '每 5 秒更新一次',
+    'agents.board': '看板',
+    'agents.empty': '该看板暂无卡片。',
+    'agents.none': '没有可用看板。',
+    'agents.choose': '选择看板',
+    'agents.refresh': '刷新',
+    'agents.unassigned': '未分配',
+    'agents.expired': '认领已过期',
+    'agents.noBeat': '等待心跳',
+    'agents.beat': '上次心跳',
+    'agents.elapsed': '已用时间',
+    'agents.jump': '定位便签',
+    'agents.send': '发送快照至',
+    'agents.failed': '未接收快照，请检查插件是否启用。',
+    'agents.partial': '仅显示前 5,000 张卡片，统计不完整，已禁用导出。',
+    'agents.stale': '更新暂停，显示上次快照。',
+    'agents.updated': '更新于',
+    'agents.all': '全部助手',
+    'agents.info': '新表包含任务标题、助手、状态和时间，不含心跳文本。',
+    'agents.status': '状态',
+    'agents.card': '卡片',
+    'agents.step': '步骤',
+    'agents.agent': '助手',
+    'agents.seconds': '秒',
+    'agents.scheduled': '已安排',
     'status.blocked': '阻塞',
     'status.delivered': '已交付',
     'status.done': '完成',
@@ -5433,7 +5514,7 @@ const DISPLAY = "'Collapse', var(--portal-font-display, var(--font-sans, system-
 
 const CSS = `
 .wb-page { --wb-line: hsl(232 26% 17%); position: relative; display: flex; height: 100%; min-height: 0; flex-direction: column; overflow: hidden; color: var(--ui-text-primary); container: wb-page / inline-size; }
-.wb-top { position: relative; z-index: 6; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; border-bottom: 1px solid var(--ui-stroke-secondary); background: var(--ui-surface-background); }
+.wb-top { position: relative; z-index: 6; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px 0 12px; border-bottom: 1px solid var(--ui-stroke-secondary); background: var(--ui-surface-background); }
 .wb-top .wb-grow { flex: 1; }
 /* In a narrow pane the board's name gives way first, then the labels (the
    buttons keep their icon, badge and tooltip); buttons never squash or clip. */
@@ -5441,6 +5522,17 @@ const CSS = `
 .wb-top > .wb-title { flex-shrink: 1; min-width: 44px; }
 .wb-top > .wb-btn.wb-linked { flex-shrink: 1; min-width: 36px; }
 .wb-top > .wb-run { flex-shrink: 1; min-width: 0; }
+/* Export and Settings are document actions, not board toggles: the rule and the
+   wider gap keep the pair off the Suggestions button and apart from each other,
+   which matters at the window's rounded top-right corner. */
+.wb-top-tools { display: flex; align-items: center; gap: 14px; margin-left: 6px; padding-left: 14px; border-left: 1px solid var(--ui-stroke-secondary); }
+/* Windows, Linux and WSLg carry no native caption: the renderer paints its own
+   minimize/maximize/close cluster over the window's top-right corner
+   (--window-controls-right, ~145px wide and 34px tall). Those buttons are
+   pointer-events:auto and sit above plugin content, so a toolbar that reaches
+   the window top must stay out from under them or its last controls are covered
+   and unclickable. macOS/native captions report 0. */
+:root[data-window-controls-end] .wb-top { padding-right: max(18px, calc(var(--window-controls-right, 0px) + 10px)); }
 .wb-run > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .wb-btn.wb-suggest.wb-active-soft { background: color-mix(in srgb, var(--ui-text-primary) 8%, transparent); color: var(--ui-text-primary); }
 @container wb-page (max-width: 819.98px) {
@@ -5449,9 +5541,10 @@ const CSS = `
   .wb-top .wb-btn.wb-linked { padding: 0 7px; }
 }
 @container wb-page (max-width: 679.98px) {
-  .wb-top { gap: 6px; padding: 0 8px; }
+  .wb-top { gap: 6px; padding: 0 10px 0 8px; }
   .wb-top .wb-btn .wb-btn-label { display: none; }
   .wb-top .wb-btn.wb-go, .wb-top .wb-btn.wb-suggest, .wb-top .wb-btn.wb-drift { padding: 0 7px; }
+  .wb-top-tools { gap: 8px; margin-left: 2px; padding-left: 8px; }
 }
 .wb-title { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 360px; padding: 4px 8px; border-radius: 8px; font: 500 13px var(--font-sans, system-ui); color: var(--ui-text-primary); background: transparent; border: 0; cursor: pointer; }
 .wb-title:hover { background: var(--ui-control-hover-background, color-mix(in srgb, var(--ui-text-primary) 6%, transparent)); }
@@ -5646,6 +5739,24 @@ const CSS = `
 @keyframes wb-slide { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
 .wb-panel-head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 10px 14px; border-bottom: 1px solid var(--ui-stroke-secondary); }
 .wb-panel-head b { flex: 1; font: 400 19px ${DISPLAY}; }
+.wb-agents { font: 12px/1.45 var(--font-sans, system-ui); color: var(--ui-text-secondary); }
+.wb-roster { display: flex; flex-direction: column; min-height: 305px; flex: 1; padding: 0 14px; }
+.wb-agents select { width: 100%; min-height: 30px; border-radius: 8px; padding: 4px 8px; background: var(--ui-surface-background); color: var(--ui-text-primary); border: 1px solid var(--ui-stroke-secondary); }
+.wb-agent-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.wb-agents b, .wb-agent-total { font-weight: 600; color: var(--ui-text-primary); }
+.wb-agent-clock { padding: 5px 0 10px; }
+.wb-agent-clock small { display: block; }
+.wb-agent-total { padding-top: 10px; }
+.wb-agent-send button { margin-left: 6px; }
+.wb-agents .wb-panel-body { min-height: 90px; }
+.wb-agents.wb-panel { overflow-y: auto; }
+.wb-agent-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 88px; }
+.wb-roster progress { width: 100%; height: 6px; accent-color: var(--ui-accent); }
+.wb-roster .wb-pitem { overflow-wrap: anywhere; }
+.wb-agent-task { padding: 8px 0; border-top: 1px solid var(--ui-stroke-secondary); }
+.wb-agent-task small, .wb-agent-send small { display: block; margin-top: 4px; font: 11px/1.5 var(--font-sans, system-ui); font-variant-numeric: tabular-nums; }
+.wb-agent-send { padding: 8px 0; border-top: 1px solid var(--ui-stroke-secondary); }
+.wb-agents [role=alert] { color: var(--ui-red, var(--ui-text-primary)); padding: 6px 0; }
 .wb-panel-body { flex: 1; overflow: auto; padding: 6px 0 10px; }
 .wb-proposal { padding: 8px 14px 4px; }
 .wb-proposal-sum { font: 12px/1.4 var(--font-sans, system-ui); color: var(--ui-text-secondary); margin-bottom: 4px; }
@@ -5702,6 +5813,7 @@ function installStyles() {
 const LINE = {
   frame: 'M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 9h8',
   hand: 'M5 12h11M12 6l6 6-6 6',
+  activity: 'M2 12h5l3-9 4 18 3-9h5',
   kanban: 'M4 5h4v12H4zM10 5h4v8h-4zM16 5h4v14h-4z',
   chat: 'M5 6h14v9H11l-4 3.5V15H5z',
   note: 'M5 4h14v11l-5 5H5Z M14 20v-5h5',
@@ -6682,7 +6794,7 @@ function TopBar({ board }) {
   const modelOptions = useValue($modelOptions)
   const bridge = useValue($chatBridge)
   const tidy = useValue($tidy)
-  const panel = useValue($panel)
+  const panel = useValue($panel) === true
   const plan = useValue($plan)
   const [menu, setMenu] = useState(null)
   const [renaming, setRenaming] = useState(false)
@@ -6868,6 +6980,7 @@ function TopBar({ board }) {
                 ),
               jsx('div', { className: 'wb-sep' }),
               jsxs('button', { onClick: () => run('run.makeBoard', () => void createBoard()), type: 'button', children: [jsx(icons.Plus, { size: 15 }), t('menu.newBoard')] }),
+              jsxs('button', { onClick: () => { setMenu(null); $panel.set('agents') }, type: 'button', children: [jsx(Line, { name: 'activity' }), t('agents.title')] }),
               jsxs('button', { 'data-menu-trigger': true, onClick: () => setMenu('kanban'), type: 'button', children: [jsx(Line, { name: 'kanban' }), t('menu.newFromKanban')] }),
               board.fromKanban?.slug
                 ? jsxs('button', {
@@ -6949,25 +7062,30 @@ function TopBar({ board }) {
           children: [jsx(Line, { name: 'tray' }), jsx('span', { className: 'wb-btn-label', children: t('panel.suggestions') }), pending > 0 ? jsx('span', { className: 'wb-badge', children: String(pending) }) : null]
         })
       }),
-      jsx(Tip, {
-        label: t('top.export'),
-        children: jsx('button', { className: 'wb-btn wb-icon', 'data-menu-trigger': true, onClick: () => setMenu(menu === 'export' ? null : 'export'), type: 'button', children: jsx(icons.Download, { size: 15 }) })
-      }),
-      jsx(Tip, {
-        label: t('top.settings'),
-        children: jsx('button', {
-          className: 'wb-btn wb-icon',
-          'data-menu-trigger': true,
-          onClick: () => {
-            if (menu !== 'settings') {
-              void loadModelOptions()
-            }
+      jsxs('div', {
+        className: 'wb-top-tools',
+        children: [
+          jsx(Tip, {
+            label: t('top.export'),
+            children: jsx('button', { className: 'wb-btn wb-icon', 'data-menu-trigger': true, onClick: () => setMenu(menu === 'export' ? null : 'export'), type: 'button', children: jsx(icons.Download, { size: 15 }) })
+          }),
+          jsx(Tip, {
+            label: t('top.settings'),
+            children: jsx('button', {
+              className: 'wb-btn wb-icon',
+              'data-menu-trigger': true,
+              onClick: () => {
+                if (menu !== 'settings') {
+                  void loadModelOptions()
+                }
 
-            setMenu(menu === 'settings' ? null : 'settings')
-          },
-          type: 'button',
-          children: jsx(icons.Settings, { size: 15 })
-        })
+                setMenu(menu === 'settings' ? null : 'settings')
+              },
+              type: 'button',
+              children: jsx(icons.Settings, { size: 15 })
+            })
+          })
+        ]
       }),
       menu === 'export'
         ? jsxs('div', {
@@ -7023,13 +7141,16 @@ function TopBar({ board }) {
 /** Where a note's Kanban card is now. */
 function KanbanChip({ mark }) {
   const t = usePluginI18n('whiteboard')
-  const status = useValue($kanbanLive)[mark.id]
-  const tone = status === 'done' ? ' wb-kanban-done' : status === 'running' || status === 'review' ? ' wb-kanban-running' : status === 'archived' ? ' wb-kanban-gone' : ''
+  const activity = useValue($activity)
+  const fallback = useValue($kanbanLive)[mark.id]
+  const card = activity?.slug === mark.board && activity.scope === backendKey() ? activity.cards.get(mark.id) : null
+  const status = card?.status || fallback
+  const tone = card?.expired ? ' wb-kanban-gone' : status === 'done' ? ' wb-kanban-done' : status === 'running' || status === 'review' ? ' wb-kanban-running' : status === 'archived' ? ' wb-kanban-gone' : ''
 
   return jsx('span', {
     className: `wb-chip wb-kanban${tone}`,
     title: status === 'archived' ? t('chip.cardArchived', mark.id, mark.board) : t('chip.cardTitle', mark.id, mark.board, status ? t('chip.checkedNow') : ''),
-    children: status ? t('chip.kanbanStatus', status === 'archived' ? t('chip.archived') : KANBAN_COLUMNS[status] ? t(`status.${status}`) : kanbanTitle(status)) : t('chip.onKanban')
+    children: card ? [jsx('span', { className: 'wb-agent-name', title: card.agent, children: card.agent || t('agents.unassigned') }, 'agent'), `· ${agentStatus(card)}`] : status ? t('chip.kanbanStatus', status === 'archived' ? t('chip.archived') : KANBAN_COLUMNS[status] ? t(`status.${status}`) : kanbanTitle(status)) : t('chip.onKanban')
   })
 }
 
@@ -7220,6 +7341,7 @@ function KanbanBoards({ close, hint, onPick, style, withStart }) {
 
 function Toolbar() {
   const t = usePluginI18n('whiteboard')
+  const agentsOpen = useValue($panel) === 'agents'
   const [kanban, setKanban] = useState(false)
   const selection = useValue($selection)
   const board = useValue($board)
@@ -7263,6 +7385,16 @@ function Toolbar() {
   return jsxs('div', {
     className: 'wb-tools',
     children: [
+      jsx(Tip, {
+        label: t('agents.title'), side: 'right',
+        children: jsx('button', {
+          'aria-label': t('agents.title'), 'aria-expanded': agentsOpen, type: 'button',
+          className: `wb-btn wb-icon${agentsOpen ? ' wb-active' : ''}`,
+          onClick: () => $panel.set($panel.get() === 'agents' ? false : 'agents'),
+          children: jsx(Line, { name: 'activity' })
+        })
+      }),
+      jsx('div', { className: 'wb-sep' }),
       tool(t('tool.note'), jsx(Line, { name: 'note' }), () => newNoteAt(viewCenter())),
       tool(t('tool.group'), jsx(Line, { name: 'frame' }), () => {
         const placed = place({ by: 'you', h: 300, kind: 'frame', title: tr('group.newTitle'), w: 2 * NOTE_W + 3 * GAP })
@@ -7648,6 +7780,10 @@ function Toast() {
 function useShortcuts() {
   useEffect(() => {
     const onKey = event => {
+      if (event.target.closest?.('.wb-agents')) {
+        if (event.key === 'Escape') $panel.set(false)
+        return
+      }
       const typing = event.target.closest?.('input, textarea, [contenteditable="true"]')
 
       if (typing || $editing.get()) {
@@ -7679,6 +7815,10 @@ function useShortcuts() {
         event.preventDefault()
         removeItems($selection.get())
       } else if (event.key === 'Escape') {
+        if ($panel.get() === 'agents') {
+          $panel.set(false)
+          return
+        }
         $selection.set([])
         $tool.set('select')
       } else if (!mod && !event.altKey && event.key.toLowerCase() === 'p') {
@@ -7702,6 +7842,184 @@ function useShortcuts() {
 
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+}
+
+// Agent activity belongs to the open panel, never to undo, chat sync or saved notes.
+const $activity = atom(null)
+const ACTIVITY_MS = 5000
+
+function agentGroups(cards) {
+  const groups = new Map()
+  for (const card of cards) {
+    if (!groups.has(card.agent)) groups.set(card.agent, { agent: card.agent, cards: [], done: 0, running: 0 })
+    const group = groups.get(card.agent)
+    group.cards.push(card)
+    if (card.status === 'done') group.done++
+    if (card.status === 'running' && !card.expired) group.running++
+  }
+  return [...groups.values()].sort((a, b) => b.running - a.running || a.done - b.done || a.agent.localeCompare(b.agent))
+}
+
+function agentDuration(seconds) {
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor(seconds / 60) % 60
+  return [h, m, seconds % 60].map(n => String(n).padStart(2, '0')).join(':')
+}
+
+function agentStatus(card) {
+  if (card.expired) return tr('agents.expired')
+  return card.status === 'scheduled' ? tr('agents.scheduled') : kanbanColumn(card.status)
+}
+
+function suiteDispatch(type, detail) {
+  try {
+    window.dispatchEvent(new CustomEvent(type, { detail }))
+  } catch {
+    return false
+  }
+  return true
+}
+
+function agentDestinations() {
+  const hello = { from: 'whiteboard', peers: [] }
+  suiteDispatch(SUITE_HELLO, hello)
+  return Object.keys(SUITE_FROM).filter(id => Array.isArray(hello.peers) && hello.peers.includes(id))
+}
+
+function sendAgentSnapshot(to, snapshot, cards) {
+  if (!snapshot || snapshot.partial || !cards.length || !agentDestinations().includes(to)) return false
+  const cell = value => String(value ?? '').replace(/^(\s*[=+@-])/, "'$1")
+  const detail = {
+    from: 'whiteboard', to, taken: false,
+    name: `Kanban · ${snapshot.board} · ${new Date(snapshot.at * 1000).toISOString()}`,
+    columns: ['ID', tr('agents.card'), tr('agents.agent'), tr('agents.status'), tr('agents.step'),
+      `${tr('agents.elapsed')} (${tr('agents.seconds')})`, `${tr('agents.beat')} (${tr('agents.seconds')})`],
+    rows: cards.map(c => [c.id, c.title, c.agent || tr('agents.unassigned'), agentStatus(c), c.step, c.elapsed, c.heartbeat].map(cell))
+  }
+  return suiteDispatch('hermes-suite:table', detail) && detail.taken === true
+}
+
+function AgentTask({ card, note }) {
+  const t = usePluginI18n('whiteboard')
+  const timing = []
+  if (card.elapsed != null) timing.push(`${t('agents.elapsed')} ${agentDuration(card.elapsed)}`)
+  if (card.status === 'running') timing.push(card.heartbeat == null ? t('agents.noBeat') : `${t('agents.beat')} −${agentDuration(card.heartbeat)}`)
+  return jsxs('div', {
+    className: 'wb-agent-task',
+    children: [
+      jsxs('div', { className: 'wb-agent-line', children: [
+        jsx('strong', { children: agentStatus(card) }),
+        jsx('span', { children: card.id }),
+        note ? jsx('button', { className: 'wb-btn', type: 'button', children: t('agents.jump'), onClick: () => {
+          $selection.set([note.id])
+          fitView(boundsOf([note]))
+          if (viewport.w < 720) $panel.set(false)
+        } }) : null
+      ] }),
+      jsx('div', { className: 'wb-pitem-label', children: card.title }),
+      card.step ? jsx('div', { children: `${t('agents.step')}: ${card.step}` }) : null,
+      card.note ? jsx('div', { children: card.note }) : null,
+      timing.length ? jsx('small', { children: timing.join(' · ') }) : null
+    ]
+  })
+}
+
+function AgentRoster({ board, slug, scope }) {
+  const t = usePluginI18n('whiteboard')
+  const [filter, setFilter] = useState('*')
+  const query = useQuery({
+    queryKey: ['whiteboard', 'activity', scope, slug],
+    queryFn: async () => {
+      const value = await kanbanRest(`/kanban/activity/${encodeURIComponent(slug)}`)
+      if (value.board !== slug || !Array.isArray(value.cards) || scope !== backendKey()) throw new Error(tr('kanban.noAnswer'))
+      return value
+    },
+    retry: false, gcTime: 0, refetchInterval: ACTIVITY_MS, refetchIntervalInBackground: false
+  })
+  const snapshot = query.data
+  useEffect(() => {
+    if (!snapshot || query.isError) return
+    $activity.set({ scope, slug, cards: new Map(snapshot.cards.map(c => [c.id, c])) })
+    return () => $activity.set(null)
+  }, [snapshot, scope, slug, query.isError])
+  const cards = snapshot?.cards || []
+  const groups = agentGroups(cards)
+  // A reassignment must never silently broaden a filtered export to the whole board.
+  const shown = filter === '*' ? groups : groups.filter(g => `:${g.agent}` === filter)
+  const rows = filter === '*' ? cards : shown[0]?.cards || []
+  const notes = new Map(board.items.filter(n => n.kanban?.board === slug).map(n => [n.kanban.id, n]))
+  const [peers, setPeers] = useState([])
+  useEffect(() => { setPeers(agentDestinations()) }, [snapshot])
+  const running = shown.reduce((n, g) => n + g.running, 0)
+  const done = shown.reduce((n, g) => n + g.done, 0)
+  return jsxs('div', { className: 'wb-roster', children: [
+    jsxs('div', { className: 'wb-agent-line wb-agent-clock', children: [
+      jsxs('span', { children: [snapshot ? `${t('agents.updated')} ${new Date(snapshot.at * 1000).toLocaleTimeString()}` : '…',
+        !query.isError ? jsx('small', { children: t('agents.cadence') }) : null] }),
+      jsx('button', { type: 'button', className: 'wb-btn', disabled: query.isFetching, onClick: () => void query.refetch(), children: t('agents.refresh') })
+    ] }),
+    query.isError ? jsx('div', { role: 'alert', children: snapshot ? t('agents.stale') : errorText(query.error) }) : null,
+    snapshot?.partial ? jsx('div', { role: 'alert', children: t('agents.partial') }) : null,
+    cards.length || filter !== '*' ? jsxs('select', {
+      'aria-label': t('agents.agent'), value: filter, onChange: e => setFilter(e.target.value),
+      children: [
+        jsx('option', { value: '*', children: t('agents.all') }),
+        filter !== '*' && !shown.length ? jsx('option', { value: filter, children: filter.slice(1) || t('agents.unassigned') }) : null,
+        ...groups.map(g => jsx('option', { value: `:${g.agent}`, children: g.agent || t('agents.unassigned') }, g.agent))
+      ]
+    }) : null,
+    snapshot && !rows.length ? jsx('p', { children: t(filter === '*' ? 'agents.empty' : 'agents.noCards') }) : null,
+    rows.length ? jsx('div', { className: 'wb-agent-total', children: `${t('status.running')} ${running} · ${t('status.done')} ${done}/${rows.length}` }) : null,
+    jsx('div', { className: 'wb-panel-body', children: shown.map(group => jsxs('section', {
+      className: 'wb-pitem', children: [
+        jsxs('div', { className: 'wb-agent-line', children: [
+          jsx('b', { children: group.agent || t('agents.unassigned') }),
+          jsx('span', { children: `${t('status.done')} ${group.done}/${group.cards.length}` })
+        ] }),
+        jsx('progress', { 'aria-label': t('status.done'), value: group.done, max: group.cards.length }),
+        ...group.cards.map(card => jsx(AgentTask, { card, note: notes.get(card.id) }, card.id))
+      ]
+    }, group.agent)) }),
+    peers.length && rows.length ? jsxs('div', { className: 'wb-agent-send', children: [
+      jsx('small', { children: t('agents.info') }),
+      t('agents.send'), ...peers.map(to => jsx('button', {
+        type: 'button', className: 'wb-btn wb-active-soft', disabled: query.isError || snapshot.partial,
+        children: SUITE_FROM[to], onClick: () => {
+          if (scope !== backendKey() || !sendAgentSnapshot(to, snapshot, rows)) $toast.set({ kind: 'error', text: t('agents.failed') })
+        }
+      }, to))
+    ] }) : null
+  ] })
+}
+
+function AgentPanel({ board }) {
+  const t = usePluginI18n('whiteboard')
+  const connection = useValue(host.state.connectionId)
+  const profile = useValue(host.state.profile)
+  const scope = `${connection ?? ''}|${profile ?? ''}`
+  const [choice, setChoice] = useState(null)
+  const query = useQuery({
+    queryKey: ['whiteboard', 'boards', scope], queryFn: () => kanbanRest('/kanban/boards'),
+    refetchInterval: 30000, refetchIntervalInBackground: false, retry: false, gcTime: 0
+  })
+  const boards = query.data?.boards || []
+  const linked = board.fromKanban?.slug || board.items.find(n => n.kanban?.board)?.kanban.board
+  const preferred = choice?.scope === scope ? choice.slug : linked || query.data?.current || boards[0]?.slug
+  const slug = boards.find(b => b.slug === preferred)?.slug
+  return jsxs('aside', { className: 'wb-panel wb-agents', 'data-nodrag': true, 'aria-label': t('agents.title'), children: [
+    jsxs('div', { className: 'wb-panel-head', children: [
+      jsx('b', { children: t('agents.title') }),
+      jsx('button', { className: 'wb-btn wb-icon', type: 'button', 'aria-label': t('proposal.close'), onClick: () => $panel.set(false), children: jsx(icons.X, { size: 15 }) })
+    ] }),
+    jsx('div', { className: 'wb-proposal', children: query.isError ? jsxs('div', { role: 'alert', children: [
+      errorText(query.error), jsx('button', { className: 'wb-btn', type: 'button', onClick: () => void query.refetch(), children: t('agents.refresh') })
+    ] }) : !boards.length ? t(query.isPending ? 'kanbanBoards.loading' : 'agents.none') : jsxs('select', {
+      'aria-label': t('agents.board'), value: slug || '', onChange: e => setChoice({ scope, slug: e.target.value }),
+      children: [!slug ? jsx('option', { value: '', disabled: true, children: t('agents.choose') }) : null,
+        ...boards.map(b => jsx('option', { value: b.slug, children: b.name }, b.slug))]
+    }) }),
+    slug && !query.isError ? jsx(AgentRoster, { board, scope, slug }, `${scope}/${slug}`) : null
+  ] })
 }
 
 function WhiteboardPage() {
@@ -7771,7 +8089,7 @@ function WhiteboardPage() {
           jsx(Toolbar, {}),
           jsx(ZoomBar, { board }),
           jsx(Compose, {}),
-          panel ? jsx(Panel, { board }) : null,
+          panel === 'agents' ? jsx(AgentPanel, { board }, board.id) : panel ? jsx(Panel, { board }) : null,
           jsx(Handoff, {}),
           jsx(Toast, {})
         ]
