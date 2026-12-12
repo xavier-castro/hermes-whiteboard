@@ -30,7 +30,7 @@ function load(options = {}) {
         takeBackReceipt, takeBackState, tidyProposal, undo, chatProposal, suiteListen, takeSuiteNotes,
         $models, $modelOptions, cleanModelChoice, loadModelOptions, runSession, setModelChoice,
         $chatBridge, backendKey, finalAssistantText, profileRequest, recoverReply, setChatSharing, syncChats,
-        boardFromKanban, kanbanCardOf, kanbanSpec, sendToKanban,
+        boardFromKanban, kanbanCardOf, kanbanSpec, sendToKanban, agentGroups, sendAgentSnapshot,
         $handoff, $runs, askLinkedChat, chatRequest, linkChat, listChats, requestHand, requestRun, seatInChat, takeChatEntry, unlinkChat,
         $asks, $kanbanLive, $kanbanReads, $panel, chatEvent, finishAsk, followAsk, kanbanDrift, refreshFromKanban, refreshKanbanStatus, syncFromKanban, watchLinkedChat,
         $chatActivity, applyChatStatus, createBoard, changesRequest, chatIsWorking, clearProgress, heardChanges, linksNow, patchItem, takeFollow, tellChat, turnLine, unheardChanges, watchFollow
@@ -43,6 +43,8 @@ function load(options = {}) {
   }
   const context = {
     atom,
+    window: options.window,
+    CustomEvent: class { constructor(type, { detail }) { this.type = type; this.detail = detail } },
     clearTimeout: () => undefined,
     console,
     host: { navigate: () => undefined, notify: () => undefined, onEvent: () => () => undefined, request: async () => ({}), ...(options.host || {}) },
@@ -74,6 +76,45 @@ function memoryStorage(seed = {}) {
     values
   }
 }
+
+test('agent totals count completed cards but not expired claims as active work', () => {
+  const wb = load()
+  const groups = wb.agentGroups([
+    { agent: 'reviewer', status: 'running', expired: true },
+    { agent: 'dev', status: 'running' }, { agent: 'dev', status: 'done' },
+    { agent: '', status: 'blocked' }
+  ])
+  assert.equal(groups[0].agent, 'dev')
+  assert.equal(groups[0].running, 1)
+  assert.equal(groups[0].done, 1)
+  assert.equal(groups[0].cards.length, 2)
+  assert.equal(groups.find(g => g.agent === 'reviewer').running, 0)
+  assert.equal(groups.find(g => !g.agent).cards.length, 1)
+})
+
+test('Folio snapshots need a receiver, omit checkpoint text and do not send partial results', () => {
+  const sent = []
+  const wb = load({ window: { dispatchEvent({ type, detail }) {
+    if (type === 'hermes-suite:hello') detail.peers.push('data', 'sheets')
+    if (type === 'hermes-suite:table') {
+      sent.push(detail)
+      detail.taken = detail.to === 'sheets'
+    }
+  } } })
+  const cards = [{ id: 'a', title: '=1+2', status: 'running', agent: 'dev', step: 'test', elapsed: 3, heartbeat: 0, note: 'private' }]
+  const snapshot = { board: 'work', at: 100, cards }
+  assert.equal(wb.sendAgentSnapshot('sheets', { ...snapshot, partial: true }, cards), false)
+  assert.equal(wb.sendAgentSnapshot('sheets', snapshot, []), false)
+  assert.equal(wb.sendAgentSnapshot('other', snapshot, cards), false)
+  assert.equal(sent.length, 0)
+  assert.equal(wb.sendAgentSnapshot('data', snapshot, cards), false)
+  assert.equal(wb.sendAgentSnapshot('sheets', snapshot, cards), true)
+  assert.equal(sent.length, 2)
+  assert.equal(sent[1].from, 'whiteboard')
+  assert.deepEqual(plain(sent[1].rows), [['a', "'=1+2", 'dev', 'Running', 'test', '3', '0']])
+  assert.equal(JSON.stringify(sent).includes('private'), false)
+  assert.equal(load().sendAgentSnapshot('data', snapshot, cards), false)
+})
 
 const SPEC = {
   layout: 'route',

@@ -3,7 +3,9 @@ to the page's inbox. They never write to a board."""
 
 import importlib.util
 import json
+import sqlite3
 import sys
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -211,6 +213,75 @@ class _FakeCli:
 
     def created(self):
         return [call for call in self.calls if "create" in call[0]]
+
+
+@pytest.fixture
+def activity_board(tmp_path):
+    path = tmp_path / "board #1.db"
+    with closing(sqlite3.connect(path)) as db:
+        db.executescript("""
+            CREATE TABLE tasks(id, title, status, priority, assignee, created_at, started_at,
+                completed_at, current_run_id, current_step_key, last_heartbeat_at, claim_expires, body);
+            CREATE TABLE task_runs(id, task_id, profile, started_at, step_key, last_heartbeat_at);
+            CREATE TABLE task_events(id INTEGER PRIMARY KEY, task_id, run_id, kind, payload);
+            INSERT INTO tasks VALUES
+                ('a','Work','running',0,'old',1,20,NULL,2,'plan',22,120,'private'),
+                ('b','Review','blocked',0,NULL,2,NULL,NULL,NULL,NULL,NULL,NULL,'private'),
+                ('c','Shipped','done',0,'dev',3,10,32,NULL,NULL,NULL,NULL,'private'),
+                ('d','Hidden','archived',0,NULL,4,NULL,NULL,NULL,NULL,NULL,NULL,'private');
+            INSERT INTO task_runs VALUES(2,'a','dev',60,'test',95);
+            INSERT INTO task_events VALUES
+                (1,'a',2,'heartbeat','{"note":"Checking forms","secret":"private"}'),
+                (2,'a',1,'heartbeat','{"note":"previous attempt"}'),
+                (3,'a',2,'heartbeat','{"note":""}'),
+                (4,'a',2,'heartbeat','invalid'),
+                (5,'a',2,'result','{"note":"private"}');
+        """)
+
+    def registry(args, stdin=None):
+        assert args == ["boards", "list", "--json"]
+        return 0, json.dumps([{"slug": "work", "db_path": str(path)},
+                               {"slug": "gone", "archived": True, "db_path": str(path)}]), ""
+
+    return path, registry
+
+
+def test_activity_tracks_only_the_current_run_and_never_edits_cards(activity_board, monkeypatch):
+    path, registry = activity_board
+    before = path.read_bytes()
+    monkeypatch.setattr(kanban.time, "time", lambda: 100)
+    view = kanban.activity("work", registry)
+    assert view["ok"] and not view["partial"] and view["at"] == 100
+    active, blocked, done = view["cards"]
+    assert active == {"id": "a", "title": "Work", "status": "running", "agent": "dev",
+                      "step": "test", "note": "Checking forms", "elapsed": 40, "heartbeat": 5, "expired": False}
+    assert blocked["agent"] == "" and blocked["elapsed"] is None
+    assert done["elapsed"] == 22 and done["heartbeat"] is None
+    assert "private" not in json.dumps(view) and str(path) not in json.dumps(view)
+    assert kanban.read_board("work", registry)["columns"][0]["status"] == "running"
+    assert before == path.read_bytes()
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("INSERT INTO task_events VALUES(6,'a',2,'heartbeat',?)", (json.dumps({"note": "Finishing"}),))
+    monkeypatch.setattr(kanban.time, "time", lambda: 121)
+    refreshed = kanban.activity("work", registry)["cards"][0]
+    assert refreshed["note"] == "Finishing" and refreshed["expired"]
+
+
+def test_activity_refuses_unknown_archived_missing_and_linked_files(activity_board):
+    path, registry = activity_board
+    for slug in ("gone", "missing", str(path), "../work"):
+        assert not kanban.activity(slug, registry)["ok"]
+    other = path.rename(path.with_suffix(".other"))
+    assert not kanban.activity("work", registry)["ok"] and not path.exists()
+    path.symlink_to(other)
+    assert not kanban.activity("work", registry)["ok"]
+
+
+def test_activity_marks_truncation_and_prioritizes_running_cards(activity_board, monkeypatch):
+    _, registry = activity_board
+    monkeypatch.setattr(kanban, "ACTIVITY_LIMIT", 1)
+    view = kanban.activity("work", registry)
+    assert view["partial"] and [c["id"] for c in view["cards"]] == ["a"]
 
 
 def test_kanban_boards_are_listed_without_archived_ones():
